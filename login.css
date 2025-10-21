@@ -1,0 +1,160 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+body {
+  background-color: #111;
+}
+  html {
+    height: 100%;   /* garante que o body ocupe a tela toda */
+    margin: 0;      /* remove espaços padrão */
+}
+
+
+
+/* Grid de cards responsivo */
+.container {
+  display: grid;
+  grid-template-columns: repeat(3, 300px); /* 3 colunas fixas */
+  grid-template-rows: repeat(2, 300px);   /* 2 linhas fixas */
+  justify-content: center;
+  align-items: center;
+  margin-top: 80px;
+  gap: 20px;
+}
+
+/* Card com efeito */
+.card1 {
+  width: 100%;
+  height: 250px;
+  background-color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Efeito scale */
+.card1:hover {
+  transform: scale(1.07);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+}
+
+/* Texto/link dentro do card */
+.link-button,
+.card1 p {
+  font-size: 20px;
+
+  text-align: center;
+  font-family: poppins;
+}
+
+.link-button {
+  color: #ff0000;
+  text-decoration: none;
+}
+
+.link-button:hover {
+  color: #c40000;
+}
+
+.navbar-style{
+    background-color: #242424;
+    height: 80px;
+}
+
+.nav-link {
+    margin-right: 20px;
+    font-size: 18px;
+    font-family: poppins;
+}
+
+.dropdown-item{
+    font-family: poppins;
+}
+
+/* estilização página de loguin */
+.h1-login{
+    font-family: poppins;
+    color: rgb(255, 255, 255);
+    text-align: center;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    width: 300px;
+    margin: 0 auto;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+input[type="text"], input[type="password"] {
+    padding: 10px;
+    margin-bottom: 20px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+.esqueci-senha {
+    text-align: center;
+    margin-bottom: 20px;
+    font-family: poppins;
+}
+
+.caixa-login {
+    background-color: #111;
+    width: 100%;
+    height: 90vh; /* melhor que 100%, ocupa toda a tela */
+    display: flex;
+    justify-content: center; /* centraliza horizontal */
+    align-items: center;     /* centraliza vertical */
+    flex-direction: column;
+    gap: 20px;
+    font-family: 'Poppins'
+}
+
+.btn_enviar {
+  display: inline-block;
+  background: #111;
+  padding: 14px 40px;
+  margin: 15px;
+  border-radius: 40px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #00d4ff;
+  text-decoration: none;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.btn_enviar::before {
+  content: "";
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: #00d4ff;
+  transition: 0.4s ease;
+  z-index: -1;
+}
+
+.btn_enviar:hover::before {
+  left: 0;
+}
+
+.btn_enviar:hover {
+  color: #111;
+    border: 2px solid #00d4ff;
+
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0px 8px 20px rgba(32, 32, 32, 0.4);
+}
+
+
+

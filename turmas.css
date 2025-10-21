@@ -1,0 +1,217 @@
+ :root{ --card-w:300px; --card-h:180px; --gap:18px; }
+*{
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+  .wrap{ display:flex; gap:var(--gap); flex-wrap:wrap; padding:40px; justify-content:center; }
+  .card{
+    width:var(--card-w);
+    height:var(--card-h);
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,.12);
+    cursor:pointer;
+    position:relative;
+    background-size:cover;
+    background-position:center;
+    user-select:none;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(145deg, #0d1117, #1b1f27);
+
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    justify-content: center;
+    align-items: center;
+
+}
+  .card .label{
+    position:absolute; left:12px; bottom:12px; color:white;
+    font-weight:600; text-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+
+  /* overlay fullscreen (criado dinamicamente) */
+  .overlay {
+    position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center; will-change:clip-path, opacity;
+  }
+  .overlay .closeBtn{
+    position:fixed; right:18px; top:18px; z-index:10001;
+     border-radius:999px; padding:8px 10px; cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.18); font-weight:700;
+  }
+  /* texto dentro do overlay (ex.: descrição) */
+  .overlay .contentBox{
+    max-width:900px; margin:40px; background:rgba(255,255,255,.9); padding:20px; border-radius:10px;
+    box-shadow:0 8px 30px rgba(0,0,0,.12);
+  }
+
+  /* responsivo */
+  @media (max-width:720px){
+    :root{ --card-w:46vw; --card-h:28vw; }
+  }
+ /* layout vertical dentro do overlay */
+/* container dos cards */
+/* container dos cards */
+.wrap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 colunas */
+  gap: 60px; /* mais espaço entre os cards */
+  justify-items: center; /* centraliza horizontalmente */
+  align-items: center;
+  max-width: 1400px; /* ocupa mais largura da tela */
+  margin: 60px auto; /* centraliza e afasta do topo */
+  padding: 40px;
+}
+
+/* cada card */
+.card {
+  width: 450px; /* cards maiores */
+  height: 310px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: scale(1.07);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* legenda dentro do card */
+
+/* overlay (expansão do card) */
+.overlay {
+  display: flex;
+  flex-direction: column; /* título em cima, conteúdo no meio */
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  clip-path: circle(0 at center);
+  opacity: 0;
+  z-index: 1000;
+}
+
+.label{
+  margin-left: -12px;
+  background-color: rgba(0, 0, 0, 0.85);
+  width: 100%;
+  padding: 18px;
+  margin-bottom: -12px;
+  font-size: 1.8vh;
+}
+
+/* título "Alunos" */
+.tituloAlunos {
+  margin-bottom: 30px;
+  font-size: 2.4em;
+  color: #fff;
+  text-shadow: 2px 2px 6px #000;
+  z-index: 2;
+}
+
+
+/* botão fechar */
+.closeBtn {
+  position: absolute;
+  top: 25px;
+  right: 35px;
+  font-size: 2.5rem;
+  color: white;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.2s ease;
+}
+
+.closeBtn:hover {
+  transform: scale(1.2);
+}
+
+.contentBox {
+  padding: 30px 20vw 30px 20vw;         /* espaço interno do texto */
+  font-size: 20px;
+  width: 100%;
+  margin: auto;          /* centraliza horizontalmente */
+  line-height: 0.7;      /* espaçamento entre linhas */
+  font-family: "Poppins", sans-serif;
+}
+
+
+/* estilo da tabela */
+.contentBox table {
+  width: 90%;                /* ocupa 90% da largura disponível */
+  max-width: 900px;          /* limite máximo */
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.95);
+  color: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+}
+
+.contentBox th, 
+.contentBox td {
+  padding: 10px 16px;
+  text-align: left;
+}
+
+.contentBox thead {
+  background: linear-gradient(145deg, #0d1117, #1b1f27);
+  color: white;
+}
+
+.contentBox tr:nth-child(even) {
+  background: rgba(240,240,240,0.9);
+}
+
+.btn {
+  display: inline-block;
+  background: transparent;
+  border: 2px solid #00d4ff;
+  padding: 14px 40px;
+  margin: 15px;
+  border-radius: 40px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #00d4ff;
+  text-decoration: none;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+  z-index: 0; /* 🔹 garante que o texto fique acima da camada animada */
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: #00d4ff;
+  transition: 0.4s ease;
+  z-index: -1; /* 🔹 camada abaixo do texto */
+}
+
+.btn:hover::before {
+  left: 0;
+}
+
+.btn:hover {
+  color: #111;
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0px 8px 20px rgba(0,212,255,0.4);
+}

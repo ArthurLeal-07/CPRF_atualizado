@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CPRF - Turmas (Overlay com radial por aluno)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+:root{--accent:#00d4ff;--bg:#0d1117}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Poppins",sans-serif;
+  background:linear-gradient(145deg,#0d1117,#1b1f27);
+  color:#eee;
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:40px 0;
+}
+
+/* Grid 3x2 */
+.wrap{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:36px;
+  width:90%;
+  max-width:1200px;
+  justify-items:center;
+}
+
+/* Card */
+.card{
+  width:360px;height:220px;border-radius:18px;overflow:hidden;
+  background-size:cover;background-position:center;position:relative;cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.6);transition:transform .22s ease;will-change:transform;
+}
+.card:hover{transform:translateY(-6px) scale(1.03)}
+.card::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.card-label{
+  position:absolute;left:0;bottom:0;width:100%;padding:12px;text-align:center;
+  background:rgba(0,0,0,.65);font-weight:600;color:#fff;z-index:2;border-radius:0 0 12px 12px;
+}
+
+/* Overlay container (usa transform scale para abrir suave) */
+.overlay{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;align-items:stretch;justify-content:center;
+  opacity:0;transform:scale(0.9);
+  will-change:transform,opacity;
+  pointer-events:none;
+}
+
+/* quando ativo: pointer events via JS */
+.overlay.active{pointer-events:auto}
+
+/* imagem full */.camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.camera img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.focus-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.1), rgba(0,0,0,0.85));
+  mix-blend-mode: multiply;
+  transition: background 0.4s ease-out;
+  will-change: background;
+}
+
+/* marcadores (posicionados em cima da imagem) */
+
+.overlay-person:hover{transform:translate3d(-50%,-50%,0) scale(1.35);opacity:1}
+.overlay-person.active{box-shadow:0 0 18px var(--accent);opacity:1}
+
+/* painel lateral */
+.side-panel{
+  width:340px;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+  padding:18px;color:#eee;overflow-y:auto;z-index:8;
+}
+.side-panel h2{text-align:center;margin:0 0 8px}
+.names-list ul{list-style:none;padding:0;margin:0}
+.names-list li{padding:8px;border-radius:6px;margin-bottom:6px;cursor:pointer}
+.names-list li:hover{background:rgba(0,212,255,.12)}
+.names-list li.active{background:rgba(0,212,255,.2)}
+.info-box{margin-top:12px;background:rgba(255,255,255,.04);padding:10px;border-radius:8px;min-height:70px}
+
+/* botão fechar claro (fica sobre a imagem) */
+.overlay-close{
+  position:absolute;top:14px;right:18px;z-index:10;
+  background:rgba(0,0,0,.45);color:var(--accent);border:none;padding:8px 10px;border-radius:8px;
+  cursor:pointer;font-size:1.2rem;backdrop-filter:blur(4px);
+}
+.overlay-close:hover{background:var(--accent);color:#111}
+.info-box-container {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 15px 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  pointer-events: none;
+}
+.faltas-overlay {
+  position: absolute;
+  bottom: 25px;
+  left: 25px;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 16px 24px;
+  border-radius: 14px;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.faltas-overlay .faltas-titulo {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent, #00d4ff);
+}
+
+.faltas-overlay .faltas-numero {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #ccc;
+}
+
+.btn {
+  display: block;
+  background: transparent;
+  border: 2px solid #00d4ff;
+  padding: 14px 40px;
+  margin: 15px;
+  border-radius: 40px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #00d4ff;
+  text-decoration: none;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+  z-index: 0; /* 🔹 garante que o texto fique acima da camada animada */
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: #00d4ff;
+  transition: 0.4s ease;
+  z-index: -1; /* 🔹 camada abaixo do texto */
+}
+
+.btn:hover::before {
+  left: 0;
+}
+
+.btn:hover {
+  color: #111;
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0px 8px 20px rgba(0,212,255,0.4);
+}
+
+.sla{
+  display: flex;
+  flex-direction: column;
+}
+
+.sla .btn{
+  margin-top: 4vw;
+  width: 10%;
+}
+
+
+/* responsivo */
+@media(max-width:1024px){ .wrap{grid-template-columns:repeat(2,1fr)} .side-panel{width:300px} }
+@media(max-width:720px){ .wrap{grid-template-columns:1fr} .side-panel{position:relative;width:100%;height:auto} .overlay{align-items:flex-start} }
+</style>
+</head>
+<body>
+ <div class="sla">
+<div class="wrap">
+ 
+  <div class="card" data-image="imgs/img1.JPG" data-label="Primeiro Ano A (1A)" data-text="
+  Alice Vitoria Souza Lima  <br>
+Ana Luiza Dos Santos  <br>
+André Rafael Fernandes Dória  <br>
+Arthur Farias Melo  <br>
+Arthur Henrique Soares Abdon  <br>
+Bernardo Rodrigues Gonçalves  <br>
+Bernardo Taylor Carvalho De Paula  <br>
+Daniel Augusto Almeida Abreu  <br>
+Davi Gualberto Campos  <br>
+Davi Luca Gonçalves Almeida  <br>
+Emanuelle De Freitas  <br>
+Guilherme Saymon Gonzaga Oliveira  <br>
+Guilherme Silva Narciso Azevedo  <br>
+Iano Lopes Resende  <br>
+Joao Gabriel Fernandes De Camargos  <br>
+Kaua Felipe Santos Lopes  <br>
+Lorenzo Ferreira Scharrenbroich  <br>
+Luiz Gustavo Oliveira De Rezende  <br>
+Maria Eduarda Torres  <br>
+Miguel Felipe Gomes Silva  <br>
+Monique Gama Dias  <br>
+Nicolas Rodrigues Oliveira  <br>
+Pedro Caires Felix  <br>
+PhilliPe Alexandre S De Oliveira  <br>
+Samuel Henrique De Souza Fernandes  <br>
+Samuel Henrique Gomes Almeida  <br>
+Victor Hugo Salomao Da Silva Gomes  <br>
+Vitoria Lara Nepomuceno De Souza  <br>
+Willian Taylor Fonseca Dos Santos<br>
+">
+    <div class="card-label">Primeiro Ano A (1A)</div>
+  </div>
+
+  <div class="card" data-image="imgs/img2.jpg" data-label="Primeiro Ano B (1B)" data-text="
+Arthur Cristian Da Silva  <br>
+Arthur Daniel Da Silva Vieira  <br>
+Arthur Graciano De Andrade  <br>
+Arthur Henrique Gonçalves Miguel  <br>
+Arthur São Jose Gomes  <br>
+Bartholomeo Elias Da Rocha  <br>
+Bernardo Henrique Dos Santos Oliveira  <br>
+Davi Lucas De Souza Daniel  <br>
+Eliasaf Rocha Sabino  <br>
+Fabio Soares Moreira Fernandes  <br>
+Felipe Santos Da Silva  <br>
+Gabriel Fernandes Ferreira  <br>
+Guilherme Pereira Da Silva  <br>
+Gustavo De Oliveira Porto  <br>
+Heloisa Ramos Dornelas  <br>
+Júlia Natali Amorim De Oliveira  <br>
+Luan Vinicius Gomes  <br>
+Lucas Tadeu Caldas Brandao  <br>
+Matheus Brito Cardoso  <br>
+Medjina Dalisha Nobert  <br>
+Miguel Almeida Salgado  <br>
+Miguel Gonçalves Lemes De Souza  <br>
+Nickolas Buenos Aires De Paula  <br>
+Pietro Soares Guimaraes  <br>
+Robert Rodrigues De Castro  <br>
+Rubia Barbosa De Oliveira  <br>
+Thays Emanuelly De Souza Rodrigues  <br>
+Victor Rogerio Fideles Hordones Olimpio<br>
+">
+    <div class="card-label">Primeiro Ano B (1B)</div>
+  </div>
+
+  <div class="card" data-image="imgs/img3.jpg" data-label="Segundo Ano A (2A)" data-text="
+  Abner Mateus Silva E Souza  <br>
+Amanda Costa Silva  <br>
+Andre Costa Gomes  <br>
+Arthur Felipe Lourenço Viana  <br>
+Bernardo Costa Sobrinho  <br>
+Caio Costa Perdigao  <br>
+Daniel Faria Castro  <br>
+Daniel Henrique Vieira Santos  <br>
+Fabio Rodrigues De Oliveira  <br>
+Giovanna Costa Gomes Sousa  <br>
+Gustavo De Oliveira Souza  <br>
+Livia Magalhaes Silveira Dos Santos  <br>
+Luan Rodrigues Ferreira Rosa Silva  <br>
+Lucas Gabriel Cunha Rodrigues  <br>
+Luiz Miguel Mendes Costa  <br>
+Matheus Henrique R. Agostinho  <br>
+Mauricio Moreira Da Silva  <br>
+Miguel Batista Soares  <br>
+Pedro Augusto De Carvalho Santos  <br>
+Pedro Henrique Albino De Souza  <br>
+Pedro Henrique Garcia E Silva  <br>
+Sergio Gustavo Dos Santos Martins  <br>
+Talita Cristina Lopes Carneiro  <br>
+Victor Gonçalves Caetano  <br>
+Wilian Bryan De Almeida M  <br>
+Yuri Felix Silva Martins<br>
+">
+    <div class="card-label">Segundo Ano A (2A)</div>
+  </div>
+
+  <div class="card" data-image="imgs/img1.JPG" data-label="Segundo Ano B (2B)" data-text="
+Amanda Gabrielle Da Silva Mendes  <br>
+Arthur Nunes Reis  <br>
+Artur De Assis Rocha Francisco  <br>
+Brayan Robertt Macedo Da Silva  <br>
+Davi Filgueira De Assis  <br>
+Felipe Flister Lima  <br>
+Gabriel Correia Almeida Silva  <br>
+Gabriel Henrique Carneiro Alves  <br>
+Gabriel Ryan Dos Santos  <br>
+Joao Gabriel Teixeira Reis  <br>
+Joao Pedro Souza Machado  <br>
+Juan Oliveira Farias  <br>
+Lavinia Zica Mendonça  <br>
+Lucas Mendes Alvim  <br>
+Luiz Alberto Rodrigues De Freitas  <br>
+Luiz Felipe Souza Batista  <br>
+Maria Eduarda Oliveira Xavier  <br>
+Matheus Henrique Santos Dutra  <br>
+Miguel Verissimo Dornelas  <br>
+Murilo Muniz Matos  <br>
+Pedro Henrique Duarte Lopes Elias  <br>
+Rafael Cesar Soares De Oliveira  <br>
+Rodrigo Vasconcelos Matos  <br>
+Ronilson Macronald Lopes De Barros  <br>
+Sarah Alves Rezende  <br>
+Thais Vitoria De Souza Silva  <br>
+Victor Hugo De Souza Paixão<br>
+">
+    <div class="card-label">Segundo Ano B (2B)</div>
+  </div>
+
+  <div class="card" data-image="imgs/img3A.jpg" data-label="Terceiro Ano A (3A)" data-text="
+  Alvaro Coelho de Sá Gonçalves<br> 
+  Ana Clara Leal da Silva <br> 
+  Antonio de Andrade Bezerra <br> 
+  Arthur Gabriel Rezende Rocha <br> 
+  Arthur Oliveira Leal <br> 
+  Bárbara França Lima <br> 
+  Bernardo Guimarães de Araújos <br> 
+  Caio de Souza Sales <br> 
+  Carlos Henrique Trindade Santos <br> 
+  Daniel Abner Xavier do Nascimento <br> 
+  Emanuel Silva Rezende <br> 
+  Gabriel Antonio Moraes Luz <br> 
+  Giovana Rodrigues de Abreu <br> 
+  Gustavo Fagundes do Nascimento <br> 
+  João Vitor Sena Moreira <br> 
+  Kakyy Fidelis Hilario <br> 
+  Luan Fernando dos Santos Nunes <br> 
+  Marcela Fernandes de Castro Melo <br> 
+  Marcio Gabriel Gonçalves Teixeira <br> 
+  Maria Rafaela Leite Donegal de Oliveira <br> 
+  Mateus Kurebayashi dos Reis <br> 
+  Olavo Nicolas Queiroz de Paiva <br> 
+  Pablo Henrique Lúcio Silva <br> 
+  Sarah Amaral Costa <br> 
+  Thalles Henrique Manini Vieira <br> 
+  Vinícius Estevão Demétrio Cardoso <br> 
+  Yuri Christian da Silva Barbosa">
+    <div class="card-label">Terceiro Ano A (3A)</div>
+  </div>
+
+  <div class="card" data-image="imgs/img3.jpg" data-label="Terceiro Ano B (3B)" data-text="
+  Arthur Cantarutti Caldeira  <br>
+Arthur Guilherme De Souza Barbosa  <br>
+Arthur Phillipi Ferreira Lima  <br>
+Bernardo Rocha Fernando  <br>
+Bruno Leonardo Vieira Franca  <br>
+Caio Giovanni Roberto Damasceno  <br>
+Cauã Enrico Diniz  <br>
+Clarisse Guimaraes Araujo  <br>
+Gabriel Luiz De Oliveira Silva  <br>
+Heitor Augusto Gonçalves  <br>
+Iago Batista Oliveira  <br>
+Isaque Victor Lopes Carneiro  <br>
+Izabella Alves Dos Santos  <br>
+Juan Pablo Muniz Miranda  <br>
+Kayanne Kelly Rodrigues Gomes  <br>
+Kelvin Henrique De Oliveira Santos  <br>
+Leandro Fernandes Barbosa  <br>
+Marcos Paulo Meira De Oliveira  <br>
+Maria Clara Batista Correa  <br>
+Mariana De Paula Duarte  <br>
+Marinna Monteiro De Paula  <br>
+Matheus Magalhaes De Faria  <br>
+Pablo Leonardo C. De Vasconcelos  <br>
+Rafaela Alice De Souza Silva  <br>
+Sofia Helena De Matos Araujo  <br>
+Thiago Augusto Lopes Fazollo  <br>
+Yorrane Rhaira Souza Amorim  <br>
+Yuri Miguel Almeida De Carvalho<br>
+">
+    <div class="card-label">Terceiro Ano B (3B)</div>
+  </div>
+</div>
+            <a href="index.html" class="btn">Sair</a></div>
+<script src="focusData.js"></script>
+<script>
+/* ===== 🧩 Helpers ===== */
+const idle = window.requestIdleCallback || (fn => setTimeout(fn, 50));
+
+/* ===== 🖼️ Pré-carrega imagens ===== */
+document.querySelectorAll('.card').forEach(card => {
+  const src = card.dataset.image;
+  if (src) {
+    const img = new Image();
+    img.src = src;
+    card.style.backgroundImage = `url(${src})`;
+  }
+});
+
+let debugMode = false;
+window.addEventListener('keydown', ev => {
+  if (ev.key.toLowerCase() === 'd') {
+    debugMode = !debugMode;
+    console.log(`🔧 Modo debug: ${debugMode ? 'ATIVADO' : 'DESATIVADO'}`);
+  }
+});
+
+/* ===== 🪟 Overlay principal ===== */
+function openOverlay(imgURL, label, text, clickX = innerWidth / 2, clickY = innerHeight / 2) {
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.style.transformOrigin = `${clickX}px ${clickY}px`;
+
+  const camera = document.createElement('div');
+  camera.className = 'camera';
+  const imgEl = document.createElement('img');
+  imgEl.src = imgURL;
+  camera.appendChild(imgEl);
+
+  const mask = document.createElement('div');
+  mask.className = 'focus-mask';
+  camera.appendChild(mask);
+  overlay.appendChild(camera);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'overlay-close';
+  closeBtn.innerHTML = '✕';
+  overlay.appendChild(closeBtn);
+
+  const side = document.createElement('div');
+  side.className = 'side-panel';
+  side.innerHTML = `
+  <h2>${label}</h2>
+  <div class="names-list"><ul></ul></div>
+  
+`;
+// Cria o bloco de faltas no canto inferior esquerdo
+const faltasBox = document.createElement('div');
+faltasBox.classList.add('faltas-overlay');
+faltasBox.innerHTML = `
+  <span class="faltas-titulo">Faltas</span>
+  <span class="faltas-numero">–</span>
+`;
+overlay.appendChild(faltasBox);
+
+const infosBox = side.querySelector('.infos-box');
+const faltasTitulo = side.querySelector('.faltas-titulo');
+const faltasNumero = side.querySelector('.faltas-numero');
+
+
+
+  overlay.appendChild(side);
+
+  document.body.appendChild(overlay);
+
+  requestAnimationFrame(() => {
+    overlay.classList.add('active');
+    gsap.to(overlay, { duration: 0.45, ease: "power2.out", opacity: 1, scale: 1 });
+  });
+
+  const ul = side.querySelector('ul');
+  const infoBox = side.querySelector('.info-box');
+  const names = text.split(/<br\s*\/?>/).filter(Boolean).map(n => n.trim());
+  const total = names.length;
+  const cols = Math.ceil(Math.sqrt(total));
+  const rows = Math.ceil(total / cols);
+  const wrapper = camera;
+  const markers = [];
+
+  let idx = 0, batch = 10;
+  let resizeHandler = null;
+
+  function createBatch() {
+    const end = Math.min(idx + batch, total);
+    for (; idx < end; idx++) {
+      const name = names[idx];
+      const li = document.createElement('li');
+      li.textContent = name;
+      ul.appendChild(li);
+
+      const mark = document.createElement('div');
+      mark.className = 'overlay-person';
+      const col = idx % cols, row = Math.floor(idx / cols);
+      const left = 10 + ((cols === 1) ? 40 : col * (80 / (cols - 1)));
+      const top = 20 + ((rows === 1) ? 40 : row * (60 / (rows - 1)));
+      mark.style.left = left + '%';
+      mark.style.top = top + '%';
+      wrapper.appendChild(mark);
+
+      markers.push({ el: mark, left, top, name, li });
+
+      const focusFn = () => {
+        markers.forEach(m => m.el.classList.remove('active'));
+        ul.querySelectorAll('li').forEach(li => li.classList.remove('active'));
+        mark.classList.add('active');
+        li.classList.add('active');
+
+        const turma = (label.match(/\((.*?)\)/)?.[1] || label.replace(/^Turma\s*/i, '').trim());
+        const turmaData = focusData?.[turma];
+        const normalizedName = name.trim().normalize("NFC").toLowerCase();
+
+        let foco = null;
+        if (turmaData) {
+          for (const key in turmaData) {
+            const normalizedKey = key.trim().normalize("NFC").toLowerCase();
+            if (normalizedKey === normalizedName) {
+              foco = turmaData[key];
+              break;
+            }
+          }
+        }
+
+        let fx = foco?.x ?? left;
+        let fy = foco?.y ?? top;
+        let r = foco?.r ?? 8;
+
+        const applyRadial = () => {
+  const rect = camera.getBoundingClientRect();
+  const natW = imgEl.naturalWidth || imgEl.width;
+  const natH = imgEl.naturalHeight || imgEl.height;
+
+  // pega object-fit usado (padrão cover)
+  const fit = getComputedStyle(imgEl).getPropertyValue('object-fit') || 'cover';
+
+  // calcula tamanho real da imagem renderizada dentro do container (considerando cover/contain)
+  let renderW, renderH, offsetX = 0, offsetY = 0;
+  if (natW && natH) {
+    if (fit === 'cover') {
+      const scale = Math.max(rect.width / natW, rect.height / natH);
+      renderW = natW * scale;
+      renderH = natH * scale;
+      offsetX = (rect.width - renderW) / 2;
+      offsetY = (rect.height - renderH) / 2;
+    } else if (fit === 'contain') {
+      const scale = Math.min(rect.width / natW, rect.height / natH);
+      renderW = natW * scale;
+      renderH = natH * scale;
+      offsetX = (rect.width - renderW) / 2;
+      offsetY = (rect.height - renderH) / 2;
+    } else {
+      // fallback: trata como se a imagem ocupasse toda a caixa
+      renderW = rect.width;
+      renderH = rect.height;
+      offsetX = 0;
+      offsetY = 0;
+    }
+  } else {
+    // sem dimensões naturais: fallback simples
+    renderW = rect.width;
+    renderH = rect.height;
+  }
+
+  // fx,fy são percentuais (0-100) relativos à imagem natural
+  const rx = offsetX + (fx / 100) * renderW;
+  const ry = offsetY + (fy / 100) * renderH;
+
+  // suporta r em dois formatos:
+  // - r <= 20 : já é percent (0-100 relativo à menor dimensão)
+  // - r > 20 : assume valor em px relativo à largura natural e converte para percent
+  let rPercent = r;
+  if (natW && r > 20) {
+    rPercent = (r / natW) * 100; // converte px(original) -> %
+  }
+
+  // calcula raio em px relativo à imagem renderizada (usa menor dimensão para manter proporção)
+  const base = Math.min(renderW, renderH);
+  const radiusPx = (rPercent / 100) * base;
+
+  mask.style.background = `
+    radial-gradient(
+      circle at ${Math.round(rx)}px ${Math.round(ry)}px,
+      rgba(0,0,0,0) ${Math.round(radiusPx * 0.75)}px,
+      rgba(0,0,0,0.55) ${Math.round(radiusPx)}px,
+      rgba(0,0,0,0.85) 100%
+    )
+  `;
+
+  // DEBUG: comente em produção
+  if (debugMode) {
+    console.log({
+      fx, fy, r, rPercent, natW, natH,
+      rectW: rect.width, rectH: rect.height,
+      renderW: Math.round(renderW), renderH: Math.round(renderH),
+      rx: Math.round(rx), ry: Math.round(ry), radiusPx: Math.round(radiusPx)
+    });
+  }
+        };
+
+        applyRadial();
+        if (resizeHandler) window.removeEventListener('resize', resizeHandler);
+        resizeHandler = applyRadial;
+        window.addEventListener('resize', resizeHandler);
+
+        infoBox.innerHTML = `<b>${name}</b><br>Informações personalizadas sobre ${name}.`;
+        gsap.fromTo(mark, { scale: 1.3 }, { duration: 0.35, scale: 1, ease: "elastic.out(1,0.5)" });
+        gsap.fromTo(mask, { opacity: 0.9 }, { opacity: 1, duration: 0.25, ease: "power2.out" });
+// Atualiza o bloco de faltas
+const faltasBox = document.querySelector('.faltas-overlay');
+if (faltasBox) {
+  const faltasNumero = faltasBox.querySelector('.faltas-numero');
+  const faltas = Math.floor(Math.random() * 15); // Exemplo temporário
+  faltasNumero.textContent = faltas;
+}
+
+      };
+
+      li.addEventListener('click', focusFn);
+      mark.addEventListener('click', focusFn);
+    }
+    if (idx < total) idle(createBatch);
+  }
+  createBatch();
+
+  closeBtn.addEventListener('click', closeOverlay);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeOverlay(); });
+  function escHandler(ev) { if (ev.key === 'Escape') closeOverlay(); }
+  window.addEventListener('keydown', escHandler);
+// Navegação por setas ← →
+window.addEventListener('keydown', e => {
+  if (!overlay.classList.contains('active')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const currentIndex = markers.findIndex(m => m.el.classList.contains('active'));
+    if (currentIndex === -1) return;
+    let nextIndex = e.key === 'ArrowRight' ? currentIndex + 1 : currentIndex - 1;
+    if (nextIndex >= markers.length) nextIndex = 0;
+    if (nextIndex < 0) nextIndex = markers.length - 1;
+    markers[nextIndex].li.click();
+  }
+});
+
+  function closeOverlay() {
+    window.removeEventListener('keydown', escHandler);
+    if (resizeHandler) window.removeEventListener('resize', resizeHandler);
+    gsap.to(overlay, {
+      duration: 0.35, ease: "power2.in", opacity: 0, scale: 0.92,
+      onComplete: () => overlay.remove()
+    });
+  }
+
+  camera.addEventListener('click', e => {
+    if (!debugMode) return;
+    const rect = camera.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+    const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+    const r = 7;
+    console.log(`📍 { x: ${x}, y: ${y}, r: ${r} }`);
+
+    const debugCircle = document.createElement('div');
+    debugCircle.style.position = 'absolute';
+    debugCircle.style.left = `${x}%`;
+    debugCircle.style.top = `${y}%`;
+    debugCircle.style.width = `${r * 2}%`;
+    debugCircle.style.height = `${r * 2}%`;
+    debugCircle.style.border = '2px dashed #00d4ff';
+    debugCircle.style.borderRadius = '50%';
+    debugCircle.style.transform = 'translate(-50%, -50%)';
+    debugCircle.style.pointerEvents = 'none';
+    camera.appendChild(debugCircle);
+    setTimeout(() => debugCircle.remove(), 2000);
+  });
+}
+
+/* ===== 🎴 Abertura dos cards ===== */
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('click', ev => {
+    const r = card.getBoundingClientRect();
+    const cx = ev.clientX ?? (r.left + r.width / 2);
+    const cy = ev.clientY ?? (r.top + r.height / 2);
+    openOverlay(card.dataset.image, card.dataset.label, card.dataset.text, cx, cy);
+  });
+});
+</script>
+
+</body>
+</html>
